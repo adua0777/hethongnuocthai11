@@ -1,0 +1,176 @@
+import React, { useState, useMemo, useRef } from 'react';
+import { WASTE_DATA } from '../data/mockData';
+import { Search, Download, ExternalLink } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+
+const Learning = () => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeCategory, setActiveCategory] = useState<'all' | 'wastewater' | 'exhaust' | 'solid'>('all');
+
+  const filteredData = useMemo(() => {
+    return WASTE_DATA.filter(item => {
+      const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                           item.theory.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
+      return matchesSearch && matchesCategory;
+    });
+  }, [searchTerm, activeCategory]);
+
+  const exportToPDF = async (id: string) => {
+    const element = document.getElementById(`module-${id}`);
+    if (!element) return;
+
+    const canvas = await html2canvas(element, {
+      scale: 2,
+      backgroundColor: '#0f172a',
+      logging: false,
+      useCORS: true
+    });
+    
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const imgProps = pdf.getImageProperties(imgData);
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+    
+    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    pdf.save(`EcoStudy-Module-${id}.pdf`);
+  };
+
+  const categories = [
+    { id: 'all', label: 'Tất cả' },
+    { id: 'wastewater', label: 'Nước thải' },
+    { id: 'exhaust', label: 'Khí thải' },
+    { id: 'solid', label: 'Rác thải rắn' },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Học tập & Ôn tập</h1>
+          <p className="text-slate-400">Khám phá các module kiến thức về xử lý chất thải.</p>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <input 
+              type="text" 
+              placeholder="Tìm kiếm bài học..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-slate-900 border border-slate-800 rounded-lg py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all w-64"
+            />
+          </div>
+          <div className="flex bg-slate-900 p-1 rounded-lg border border-slate-800">
+            {categories.map(cat => (
+              <button
+                key={cat.id}
+                onClick={() => setActiveCategory(cat.id as any)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                  activeCategory === cat.id 
+                    ? 'bg-purple-600 text-white shadow-lg' 
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-8">
+        <AnimatePresence mode="popLayout">
+          {filteredData.map((module) => (
+            <motion.div
+              layout
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              key={module.id}
+              id={`module-${module.id}`}
+              className="glass-card group overflow-hidden"
+            >
+              <div className="flex flex-col lg:flex-row gap-8">
+                <div className="lg:w-1/3">
+                  <div className="relative rounded-xl overflow-hidden aspect-video lg:aspect-square">
+                    <img 
+                      src={module.image} 
+                      alt={module.title}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="absolute top-4 left-4">
+                      <span className="px-3 py-1 bg-purple-600/90 backdrop-blur-md text-white text-xs font-bold rounded-full uppercase tracking-wider">
+                        {module.category === 'wastewater' ? 'Nước thải' : module.category === 'exhaust' ? 'Khí thải' : 'Rác thải'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-start justify-between mb-4">
+                      <h2 className="text-2xl font-bold text-slate-100 group-hover:text-purple-400 transition-colors">
+                        {module.title}
+                      </h2>
+                      <div className="flex gap-2">
+                        <button 
+                          onClick={() => exportToPDF(module.id)}
+                          className="p-2 bg-slate-800 hover:bg-purple-600 text-slate-400 hover:text-white rounded-lg transition-all"
+                          title="Xuất PDF"
+                        >
+                          <Download className="w-5 h-5" />
+                        </button>
+                        <button className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition-all">
+                          <ExternalLink className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-6">
+                      <div>
+                        <h4 className="text-sm font-bold uppercase tracking-widest text-purple-500 mb-2">Lý thuyết cơ bản</h4>
+                        <p className="text-slate-400 leading-relaxed">{module.theory}</p>
+                      </div>
+                      
+                      <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                        <h4 className="text-sm font-bold uppercase tracking-widest text-emerald-500 mb-2">Ví dụ thực tế</h4>
+                        <p className="text-slate-300 italic">"{module.example}"</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-8 flex items-center gap-4">
+                    <button className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-xl transition-all shadow-lg shadow-purple-500/20 active:scale-95">
+                      Bắt đầu ôn tập
+                    </button>
+                    <button className="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl transition-all">
+                      Xem tài liệu chi tiết
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+
+        {filteredData.length === 0 && (
+          <div className="text-center py-20 glass-card">
+            <div className="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Search className="w-10 h-10 text-slate-600" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-300">Không tìm thấy kết quả</h3>
+            <p className="text-slate-500 mt-2">Hãy thử tìm kiếm với từ khóa khác hoặc thay đổi bộ lọc.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default Learning;

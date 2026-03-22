@@ -1,0 +1,186 @@
+import React, { useState, useRef } from 'react';
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
+  ResponsiveContainer, Legend, LineChart, Line
+} from 'recharts';
+import { Plus, Trash2, Download, Table as TableIcon, TrendingUp } from 'lucide-react';
+import { motion } from 'motion/react';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+
+interface DataRow {
+  id: string;
+  label: string;
+  value: number;
+}
+
+const DataInput = () => {
+  const [data, setData] = useState<DataRow[]>([
+    { id: '1', label: 'Tháng 1', value: 120 },
+    { id: '2', label: 'Tháng 2', value: 150 },
+    { id: '3', label: 'Tháng 3', value: 180 },
+    { id: '4', label: 'Tháng 4', value: 140 },
+  ]);
+
+  const chartRef = useRef<HTMLDivElement>(null);
+
+  const addRow = () => {
+    const newId = (data.length + 1).toString();
+    setData([...data, { id: newId, label: `Mục ${newId}`, value: 0 }]);
+  };
+
+  const removeRow = (id: string) => {
+    setData(data.filter(row => row.id !== id));
+  };
+
+  const updateRow = (id: string, field: keyof DataRow, value: string | number) => {
+    setData(data.map(row => {
+      if (row.id === id) {
+        return { ...row, [field]: value };
+      }
+      return row;
+    }));
+  };
+
+  const exportPDF = async () => {
+    if (!chartRef.current) return;
+    
+    const canvas = await html2canvas(chartRef.current, {
+      scale: 2,
+      backgroundColor: '#0f172a',
+    });
+    
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('l', 'mm', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+    
+    pdf.text('Báo cáo dữ liệu môi trường - EcoStudy', 10, 10);
+    pdf.addImage(imgData, 'PNG', 0, 20, pdfWidth, pdfHeight);
+    pdf.save('EcoStudy-Report.pdf');
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-white">Dữ liệu & Biểu đồ</h1>
+          <p className="text-slate-400">Nhập dữ liệu thực tế để phân tích và trực quan hóa.</p>
+        </div>
+        <button 
+          onClick={exportPDF}
+          className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl transition-all shadow-lg shadow-purple-500/20"
+        >
+          <Download className="w-4 h-4" />
+          Xuất Báo Cáo PDF
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+        <div className="xl:col-span-1 space-y-6">
+          <div className="glass-card">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <TableIcon className="w-5 h-5 text-purple-400" />
+                <h3 className="font-semibold">Bảng nhập liệu</h3>
+              </div>
+              <button 
+                onClick={addRow}
+                className="p-1.5 bg-purple-600/20 text-purple-400 hover:bg-purple-600 hover:text-white rounded-lg transition-all"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {data.map((row) => (
+                <motion.div 
+                  layout
+                  key={row.id} 
+                  className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-xl border border-slate-700/50 group"
+                >
+                  <input 
+                    type="text" 
+                    value={row.label}
+                    onChange={(e) => updateRow(row.id, 'label', e.target.value)}
+                    className="flex-1 bg-transparent border-none focus:ring-0 text-sm font-medium text-slate-200 placeholder:text-slate-600"
+                    placeholder="Nhãn..."
+                  />
+                  <input 
+                    type="number" 
+                    value={row.value}
+                    onChange={(e) => updateRow(row.id, 'value', parseFloat(e.target.value) || 0)}
+                    className="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-sm text-right focus:outline-none focus:border-purple-500"
+                  />
+                  <button 
+                    onClick={() => removeRow(row.id)}
+                    className="p-1.5 text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          <div className="glass-card bg-gradient-to-br from-purple-600/20 to-pink-600/20 border-purple-500/20">
+            <h4 className="font-bold text-purple-400 mb-2">Mẹo phân tích</h4>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Sử dụng bảng này để mô phỏng các chỉ số như BOD, COD hoặc nồng độ bụi trong không khí qua các giai đoạn xử lý.
+            </p>
+          </div>
+        </div>
+
+        <div className="xl:col-span-2 space-y-8" ref={chartRef}>
+          <div className="glass-card">
+            <div className="flex items-center gap-2 mb-8">
+              <TrendingUp className="w-5 h-5 text-purple-400" />
+              <h3 className="font-semibold">Trực quan hóa dữ liệu</h3>
+            </div>
+            
+            <div className="grid grid-cols-1 gap-8">
+              <div className="h-[350px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                    <XAxis dataKey="label" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                    <RechartsTooltip 
+                      contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px' }}
+                      itemStyle={{ color: '#fff' }}
+                    />
+                    <Bar dataKey="value" name="Giá trị" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="h-[350px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={data}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                    <XAxis dataKey="label" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                    <RechartsTooltip 
+                      contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px' }}
+                      itemStyle={{ color: '#fff' }}
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="value" 
+                      stroke="#d946ef" 
+                      strokeWidth={3} 
+                      dot={{ fill: '#d946ef', strokeWidth: 2, r: 4 }}
+                      activeDot={{ r: 6, strokeWidth: 0 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DataInput;

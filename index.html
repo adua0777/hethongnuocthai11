@@ -1,0 +1,35 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Sidebar from './components/Sidebar';
+import Navbar from './components/Navbar';
+import Dashboard from './pages/Dashboard';
+import Learning from './pages/Learning';
+import DataInput from './pages/DataInput';
+
+export default function App() {
+  return (
+    <Router>
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex">
+        <Sidebar />
+        
+        <div className="flex-1 flex flex-col min-w-0">
+          <Navbar />
+          
+          <main className="flex-1 p-8 ml-64">
+            <div className="max-w-7xl mx-auto">
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/learning" element={<Learning />} />
+                <Route path="/data" element={<DataInput />} />
+              </Routes>
+            </div>
+          </main>
+          
+          <footer className="ml-64 p-8 text-center text-slate-500 text-sm border-t border-slate-900">
+            © 2026 EcoStudy - Khoa Khoa học Môi trường - Trường Đại học Đồng Tháp
+          </footer>
+        </div>
+      </div>
+    </Router>
+  );
+}
